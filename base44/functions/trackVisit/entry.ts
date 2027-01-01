@@ -56,6 +56,8 @@ export default async function(req) {
     const userAgent = String(body.userAgent || "").slice(0, 500);
     const sessionId = String(body.sessionId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
     const locale = String(body.locale || "").slice(0, 20);
+    // Which app or browser the visitor used (Facebook, Instagram, Chrome, …)
+    const originApp = String(body.originApp || "").replace(/[^A-Za-z0-9 .&+-]/g, "").trim().slice(0, 40);
 
     // Country / region / city of origin from the platform's edge geolocation headers
     const header = (name: string) => (req.headers?.get?.(name) || "").trim();
@@ -121,6 +123,7 @@ export default async function(req) {
       page,
       referrer,
       userAgent,
+      originApp,
       sessionId,
       locale,
       country,

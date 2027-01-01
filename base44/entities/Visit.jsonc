@@ -14,6 +14,10 @@
     "userAgent": {
       "type": "string"
     },
+    "originApp": {
+      "type": "string",
+      "description": "App or browser the visitor used, e.g. Facebook, Instagram, Chrome, Safari"
+    },
     "sessionId": {
       "type": "string"
     },

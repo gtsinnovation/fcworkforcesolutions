@@ -25,6 +25,7 @@ import {
   localDateKey,
   sourceLabel,
   countryName,
+  originAppLabel,
   formatTimestamp,
 } from "@/lib/analytics";
 
@@ -34,6 +35,7 @@ const VISIT_COLUMNS = [
   { key: "path", label: "Path", render: (r) => r.path || "—" },
   { key: "source", label: "Source", render: (r) => sourceLabel(r.referrer) },
   { key: "country", label: "Country", render: (r) => countryName(r.country) },
+  { key: "app", label: "App", render: (r) => originAppLabel(r) },
   { key: "locale", label: "Language", render: (r) => r.locale || "—" },
 ];
 
@@ -44,6 +46,7 @@ const SESSION_COLUMNS = [
   { key: "last", label: "Last Active", render: (r) => formatTimestamp(r.last) },
   { key: "source", label: "Traffic Source", render: (r) => sourceLabel(r.referrer) },
   { key: "country", label: "Country", render: (r) => countryName(r.country) },
+  { key: "app", label: "App", render: (r) => r.app || "Unknown" },
 ];
 
 function buildBuckets(filtered, period) {
@@ -109,7 +112,7 @@ export default function AnalyticsTab() {
     const sessionMap = new Map();
     filtered.forEach((v) => {
       const key = v.sessionId || v.id;
-      const current = sessionMap.get(key) || { id: key, pages: 0, country: "", first: v.created_date, last: v.created_date, referrer: v.referrer || "" };
+      const current = sessionMap.get(key) || { id: key, pages: 0, country: "", app: originAppLabel(v), first: v.created_date, last: v.created_date, referrer: v.referrer || "" };
       current.pages += 1;
       if (v.created_date) {
         // The channel is how the visitor first arrived, not where they last clicked from
@@ -170,6 +173,7 @@ export default function AnalyticsTab() {
       avgPages: sessions.length ? filtered.length / sessions.length : 0,
       topPages: topFrom((v) => v.page || v.path || "Unknown", 8),
       topReferrers: topFrom((v) => sourceLabel(v.referrer), 6),
+      topApps: topFrom((v) => originAppLabel(v), 6),
       topCountries: topFrom((v) => countryName(v.country), 6),
       buckets: buildBuckets(filtered, period),
       recent: filtered.slice(0, 10),
@@ -345,7 +349,14 @@ export default function AnalyticsTab() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 mt-6">
+      <div className="grid gap-6 lg:grid-cols-3 mt-6">
+        <SourceList
+          title="Traffic by App"
+          caption={`App or browser each visitor used · ${label}`}
+          items={stats.topApps}
+          emptyText="No app data in this period. New visits record the app or browser automatically."
+        />
+
         <SourceList
           title="Top Countries"
           caption={`Country of origin · ${label}`}

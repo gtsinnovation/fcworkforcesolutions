@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { detectOriginApp } from "@/lib/analytics";
 
 const PAGE_NAMES = {
   "/": "Home",
@@ -53,6 +54,7 @@ export default function VisitTracker() {
           page,
           referrer: document.referrer || "",
           userAgent: navigator.userAgent || "",
+          originApp: detectOriginApp(navigator.userAgent || ""),
           sessionId: getSessionId(),
           locale: navigator.language || "",
         }).catch(() => {});

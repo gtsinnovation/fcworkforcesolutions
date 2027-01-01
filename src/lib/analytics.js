@@ -85,6 +85,49 @@ export function classifyChannel(referrer) {
   return "referral";
 }
 
+// In-app browsers identify themselves in the user agent, so a visitor tapping
+// a link inside Facebook is recorded as Facebook rather than as plain Safari.
+const IN_APP_CLIENTS = [
+  { name: "Facebook", pattern: /FBAN|FBAV|FB_IAB|FBIOS/i },
+  { name: "Instagram", pattern: /Instagram/i },
+  { name: "Messenger", pattern: /Messenger/i },
+  { name: "TikTok", pattern: /musical_ly|BytedanceWebview|TikTok/i },
+  { name: "WhatsApp", pattern: /WhatsApp/i },
+  { name: "LinkedIn", pattern: /LinkedInApp/i },
+  { name: "X", pattern: /Twitter for|TwitterAndroid/i },
+  { name: "Snapchat", pattern: /Snapchat/i },
+  { name: "Pinterest", pattern: /Pinterest/i },
+  { name: "YouTube", pattern: /YouTube/i },
+  { name: "Nextdoor", pattern: /Nextdoor/i },
+  { name: "Slack", pattern: /Slack/i },
+  { name: "Teams", pattern: /Teams\//i },
+  { name: "Google app", pattern: /GSA\//i },
+];
+
+const BROWSERS = [
+  { name: "Edge", pattern: /Edg\//i },
+  { name: "Samsung Internet", pattern: /SamsungBrowser/i },
+  { name: "Opera", pattern: /OPR\/|Opera/i },
+  { name: "Firefox", pattern: /Firefox|FxiOS/i },
+  { name: "Chrome", pattern: /Chrome\/|CriOS/i },
+  { name: "Safari", pattern: /Safari/i },
+];
+
+// The app or browser a visit came through, e.g. "Instagram" or "Chrome".
+export function detectOriginApp(userAgent) {
+  const ua = String(userAgent || "");
+  if (!ua) return "Unknown";
+  const inApp = IN_APP_CLIENTS.find((entry) => entry.pattern.test(ua));
+  if (inApp) return inApp.name;
+  const browser = BROWSERS.find((entry) => entry.pattern.test(ua));
+  return browser ? browser.name : "Unknown";
+}
+
+// Stored value first; older visits are classified from their saved user agent.
+export function originAppLabel(visit) {
+  return visit?.originApp || detectOriginApp(visit?.userAgent);
+}
+
 export function countryName(code) {
   if (!code) return "Unknown";
   const cc = String(code).trim().toUpperCase();
