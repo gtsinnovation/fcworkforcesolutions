@@ -87,11 +87,6 @@
           }
         },
         {
-          "user_condition": {
-            "role": "onboarding"
-          }
-        },
-        {
           "data.email": "{{user.email}}"
         }
       ]
