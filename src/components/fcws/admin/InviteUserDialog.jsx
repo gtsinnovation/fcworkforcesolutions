@@ -26,12 +26,11 @@ export default function InviteUserDialog({ onInvited }) {
       const { data } = await base44.functions.invoke("inviteAppUser", { email: email.trim().toLowerCase(), role });
       if (data?.error) throw new Error(data.error);
       const roleLabel = ROLES.find(r => r.value === role)?.label || role;
-      const adminNote = role === "admin" ? " Admin access is granted from the Users tab once they register." : "";
       toast({
         title: data?.emailSent ? "Invitation sent" : "Invitation recorded",
         description: data?.emailSent
-          ? `${email} was invited as ${roleLabel}. Their role will be applied automatically when they register and verify their email.${adminNote}`
-          : `The invite is saved, but the email could not be sent. Ask them to register at ${data?.registerUrl || "/register"} with this address.${adminNote}`,
+          ? `${email} was invited as ${roleLabel}. Their role is applied automatically when they register and verify their email.`
+          : `The invite is saved, but the email could not be sent. Ask them to register at ${data?.registerUrl || "/register"} with this address.`,
       });
       setOpen(false);
       setEmail("");

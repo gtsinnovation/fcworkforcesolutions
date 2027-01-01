@@ -5,11 +5,11 @@ import { serverError } from "../../shared/errors.ts";
 
 const INVITER_ROLES = ["admin", "org_manager", "staff"];
 
-// The role stored on the app's own invite list. An administrator invite is
-// recorded as a standard member: admin access is only ever granted from the
-// Users tab, never through an invitation.
+// The role stored on the app's own invite list. Only an admin can send an
+// administrator invitation (checked below), so the chosen role is the role the
+// invitee receives once their email is verified.
 const INVITEABLE = {
-  admin: "user",
+  admin: "admin",
   org_manager: "org_manager",
   staff: "staff",
   caregiver: "caregiver",

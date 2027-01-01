@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { Plus, Loader2, Users, Mail, Phone, Heart, ChevronDown, Calendar, User, Shield } from "lucide-react";
+import { Plus, Loader2, Users, Phone, Heart, ChevronDown, Calendar, User, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import { SERVICE_CATALOG } from "@/lib/fcws";
 import { cn } from "@/lib/utils";
 import Pagination from "@/components/fcws/admin/Pagination";
 import DeleteButton from "@/components/fcws/admin/DeleteButton";
+import FamilyAccessEditor from "@/components/fcws/admin/FamilyAccessEditor";
 
 const PAGE_SIZE = 25;
 
@@ -180,10 +181,7 @@ export default function ClientsTab() {
                     <p className="text-foreground flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {c.created_date ? new Date(c.created_date).toLocaleDateString() : "—"}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase mb-1">Family Email (portal)</p>
-                    <p className="text-foreground flex items-center gap-1 break-all">
-                      <Mail className="w-3.5 h-3.5 text-secondary shrink-0" /> {c.email || "Not linked yet"}
-                    </p>
+                    <FamilyAccessEditor client={c} onSaved={load} />
                   </div>
                   {c.emergencyContact && (
                     <div className="sm:col-span-2">

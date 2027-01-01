@@ -29,9 +29,9 @@ Deno.serve(async (req) => {
     const invite = pending[0];
     const intendedRole = invite.intendedRole;
 
-    // Whitelist: an invite can never grant admin or an unknown role. Admin
-    // access is only ever set deliberately from the Users tab.
-    const ALLOWED_ROLES = ["org_manager", "staff", "caregiver", "onboarding", "client", "user"];
+    // Whitelist: only roles the app actually uses can be applied. An admin
+    // invitation exists only when a signed-in admin created it.
+    const ALLOWED_ROLES = ["admin", "org_manager", "staff", "caregiver", "onboarding", "client", "user"];
     if (!ALLOWED_ROLES.includes(intendedRole)) {
       return Response.json({ error: "Invalid invited role" }, { status: 400 });
     }
