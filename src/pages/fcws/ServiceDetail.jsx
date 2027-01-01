@@ -66,7 +66,7 @@ export default function ServiceDetail() {
                 <Link to="/request-care">Request This Service <ArrowRight className="w-4 h-4 ml-2" /></Link>
               </Button>
               <Button asChild variant="outline">
-                <a href="tel:5552001800"><Phone className="w-4 h-4 mr-2" /> Call Us</a>
+                <a href="tel:+231889887976"><Phone className="w-4 h-4 mr-2" /> Call Us</a>
               </Button>
             </div>
           </div>
