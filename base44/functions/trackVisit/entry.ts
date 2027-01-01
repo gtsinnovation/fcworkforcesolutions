@@ -1,4 +1,4 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 // Ceilings the caller cannot influence: one visitor address cannot write more
 // than IP_WINDOW_LIMIT views per window, and the whole site cannot write more
@@ -99,13 +99,19 @@ export default async function(req) {
     // Throttle: ignore a repeat view of the same page from the same session
     // within 5 minutes, so refreshes and bots cannot flood the table.
     if (sessionId) {
-      const recent = await base44.asServiceRole.entities.Visit.filter(
-        { sessionId, path },
-        { sort: "-created_date", limit: 1 }
-      );
-      const lastVisit = recent.items[0];
-      if (lastVisit && Date.now() - new Date(lastVisit.created_date).getTime() < 5 * 60 * 1000) {
-        return Response.json({ status: "skipped" });
+      try {
+        const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const recent = await base44.asServiceRole.entities.Visit.filter({
+          sessionId,
+          path,
+          created_date: { $gt: since }
+        });
+        const matches = Array.isArray(recent) ? recent : recent?.items || [];
+        if (matches.length > 0) {
+          return Response.json({ status: "skipped" });
+        }
+      } catch {
+        // A failed lookup must never block a real visit.
       }
     }
 
