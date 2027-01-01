@@ -80,7 +80,8 @@ export default function CaregiversTab() {
     await base44.entities.Employee.update(id, { hiringStatus: status, active });
     await logAudit(
       "caregiver.status_changed",
-      `${emp?.fullName || "Caregiver"} set to ${HIRING_STATUS_LABELS[status] || status}${active ? " (active)" : ""}`
+      `${emp?.fullName || "Caregiver"} set to ${HIRING_STATUS_LABELS[status] || status}${active ? " (active)" : ""}`,
+      { subject: emp?.fullName, status, active }
     );
     load();
   }

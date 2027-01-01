@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { escapeHtml } from "../../shared/resend.ts";
 
 const CODE_TTL_MINUTES = 10;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -15,7 +16,9 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const email = String(body.email || "").trim().toLowerCase();
-    const name = String(body.name || "").trim();
+    // Plain text only: the name is echoed in the email, so markup is dropped
+    // before it can reach the body.
+    const name = String(body.name || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
 
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return Response.json({ error: "Please enter a valid email address." }, { status: 400 });
@@ -57,7 +60,11 @@ export default async function (req) {
 
     await admin.entities.RequestVerification.create({ email, code, expiresAt, attempts: 0, verified: false });
 
-    const greeting = name ? `Hi ${name},` : "Hello,";
+    // Escaped for HTML, plain for the text part: this endpoint is anonymous, so
+    // nothing from the request may be rendered as markup in the mail.
+    const safeName = escapeHtml(name);
+    const greetingHtml = name ? `Hi ${safeName},` : "Hello,";
+    const greetingText = name ? `Hi ${name},` : "Hello,";
     // A delivery failure must read as a friendly message, never as the mail
     // provider's internal wording.
     let mail;
@@ -74,7 +81,7 @@ export default async function (req) {
             </div>
             <div style="padding:28px;color:#0a2547">
               <h2 style="margin:0 0 12px;font-size:20px">Verify your email address</h2>
-              <p style="margin:0 0 16px;font-size:15px;line-height:1.6">${greeting}</p>
+              <p style="margin:0 0 16px;font-size:15px;line-height:1.6">${greetingHtml}</p>
               <p style="margin:0 0 20px;font-size:15px;line-height:1.6">Use the code below to confirm your email and submit your care request. It expires in ${CODE_TTL_MINUTES} minutes.</p>
               <div style="font-size:32px;letter-spacing:10px;font-weight:bold;background:#f7f7f8;border:1px solid #e5e7eb;padding:18px;text-align:center">${code}</div>
               <p style="margin:20px 0 0;font-size:13px;color:#0a2547">If you did not request this, you can ignore this email.</p>
@@ -83,7 +90,7 @@ export default async function (req) {
           </div>
         </div>
       `,
-        text: `${greeting}\n\nYour Family Care Workforce verification code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes.\n\nIf you did not request this, you can ignore this email.`,
+        text: `${greetingText}\n\nYour Family Care Workforce verification code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes.\n\nIf you did not request this, you can ignore this email.`,
       });
     } catch {
       return Response.json(

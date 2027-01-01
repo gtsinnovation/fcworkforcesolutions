@@ -1,5 +1,37 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 
+// Ceilings the caller cannot influence: one visitor address cannot write more
+// than IP_WINDOW_LIMIT views per window, and the whole site cannot write more
+// than GLOBAL_WINDOW_LIMIT per window, whatever sessionId is sent.
+const IP_WINDOW_LIMIT = 40;
+const IP_WINDOW_MS = 10 * 60 * 1000;
+const GLOBAL_WINDOW_LIMIT = 1000;
+const GLOBAL_WINDOW_MS = 10 * 60 * 1000;
+
+const hitsByIp = new Map<string, number[]>();
+
+function clientIp(req) {
+  const header = (name: string) => (req.headers?.get?.(name) || "").trim();
+  const forwarded = header("x-forwarded-for").split(",")[0].trim();
+  return header("cf-connecting-ip") || forwarded || header("x-real-ip") || "";
+}
+
+// Returns true when this address is over its limit.
+function overIpLimit(ip: string) {
+  if (!ip) return false;
+  const now = Date.now();
+  for (const [key, times] of hitsByIp) {
+    const kept = times.filter((t) => now - t < IP_WINDOW_MS);
+    if (kept.length) hitsByIp.set(key, kept);
+    else hitsByIp.delete(key);
+  }
+  const recent = hitsByIp.get(ip) || [];
+  if (recent.length >= IP_WINDOW_LIMIT) return true;
+  recent.push(now);
+  hitsByIp.set(ip, recent);
+  return false;
+}
+
 export default async function(req) {
   try {
     if (req.method !== "POST") {
@@ -21,7 +53,7 @@ export default async function(req) {
     const page = String(body.page || "Page").slice(0, 100);
     const referrer = String(body.referrer || "").slice(0, 500);
     const userAgent = String(body.userAgent || "").slice(0, 500);
-    const sessionId = String(body.sessionId || "").slice(0, 100);
+    const sessionId = String(body.sessionId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
     const locale = String(body.locale || "").slice(0, 20);
 
     // Country / region / city of origin from the platform's edge geolocation headers
@@ -45,6 +77,23 @@ export default async function(req) {
     if (!country && locale.includes("-")) {
       const regionCode = locale.split("-")[1] || "";
       if (/^[A-Za-z]{2}$/.test(regionCode)) country = regionCode.toUpperCase();
+    }
+
+    // Throttle by requestor address first: rotating sessionId cannot escape it.
+    if (overIpLimit(clientIp(req))) {
+      return Response.json({ error: "Too many requests" }, { status: 429 });
+    }
+
+    // Site-wide write ceiling, counted from stored rows rather than from
+    // anything the caller sends.
+    try {
+      const windowStart = new Date(Date.now() - GLOBAL_WINDOW_MS).toISOString();
+      const recentWrites = await base44.asServiceRole.entities.Visit.count({ created_date: { $gt: windowStart } });
+      if (recentWrites >= GLOBAL_WINDOW_LIMIT) {
+        return Response.json({ error: "Too many requests" }, { status: 429 });
+      }
+    } catch {
+      // A failed count must never block a real visit.
     }
 
     // Throttle: ignore a repeat view of the same page from the same session

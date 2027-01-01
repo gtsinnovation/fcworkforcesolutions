@@ -31,7 +31,8 @@ export default function CaregiverDetail() {
       const updated = await base44.entities.Employee.update(id, { hiringStatus: status, active });
       await logAudit(
         "caregiver.status_changed",
-        `${employee?.fullName || "Caregiver"} set to ${HIRING_STATUS_LABELS[status] || status}${active ? " (active)" : ""}`
+        `${employee?.fullName || "Caregiver"} set to ${HIRING_STATUS_LABELS[status] || status}${active ? " (active)" : ""}`,
+        { subject: employee?.fullName, status, active }
       );
       setEmployee(updated);
     } catch (err) {
