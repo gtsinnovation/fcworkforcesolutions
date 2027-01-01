@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Award, AlertTriangle, CheckCircle, XCircle, RefreshCw } from "lucide-react";
+import { Award, AlertTriangle, CheckCircle, XCircle, RefreshCw, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QUESTIONS, LETTER_LABELS } from "@/lib/questions";
 
@@ -16,7 +16,7 @@ function getBand(score) {
   return SCORE_BANDS.find((b) => score >= b.min && score <= b.max) ?? SCORE_BANDS[SCORE_BANDS.length - 1];
 }
 
-export default function ResultsScreen({ score, selectedAnswers, onRetake }) {
+export default function ResultsScreen({ score, selectedAnswers, onRetake, onContinue, continueLabel = "Continue", notice }) {
   const band = getBand(score);
   const bannerColor =
     band.color === "emerald" ? "bg-emerald-600" : band.color === "amber" ? "bg-amber-500" : "bg-red-600";
@@ -85,7 +85,19 @@ export default function ResultsScreen({ score, selectedAnswers, onRetake }) {
         </div>
       </div>
 
-      <div className="flex justify-center">
+      {notice && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          {notice}
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-center gap-3">
+        {onContinue && (
+          <Button onClick={onContinue} className="bg-[#0B2545] hover:bg-[#0B2545]/90 text-white">
+            {continueLabel}
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        )}
         <Button
           onClick={onRetake}
           variant="outline"

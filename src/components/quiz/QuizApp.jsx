@@ -5,7 +5,7 @@ import QuizScreen from "./QuizScreen";
 import ResultsScreen from "./ResultsScreen";
 import { QUESTIONS } from "@/lib/questions";
 
-export default function QuizApp() {
+export default function QuizApp({ onComplete, onContinue, continueLabel, notice }) {
   const [quizState, setQuizState] = useState("intro");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState(
@@ -36,8 +36,9 @@ export default function QuizApp() {
       setCurrentIndex((prev) => prev + 1);
     } else {
       setQuizState("results");
+      onComplete?.({ score, selectedAnswers });
     }
-  }, [currentIndex]);
+  }, [currentIndex, score, selectedAnswers, onComplete]);
 
   const handlePrev = useCallback(() => {
     setCurrentIndex((prev) => Math.max(0, prev - 1));
@@ -72,6 +73,9 @@ export default function QuizApp() {
               score={score}
               selectedAnswers={selectedAnswers}
               onRetake={handleStart}
+              onContinue={onContinue}
+              continueLabel={continueLabel}
+              notice={notice}
             />
           )}
         </AnimatePresence>

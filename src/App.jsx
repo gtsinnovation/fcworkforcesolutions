@@ -33,6 +33,8 @@ import AdminDashboard from '@/pages/fcws/AdminDashboard';
 import CaregiverDetail from '@/pages/fcws/CaregiverDetail';
 import CaregiverDashboard from '@/pages/fcws/CaregiverDashboard';
 import ClientPortal from '@/pages/fcws/ClientPortal';
+import OnboardingAssessment from '@/pages/fcws/OnboardingAssessment';
+import CaregiverAssessmentGate from '@/components/CaregiverAssessmentGate';
 import DashboardShell from '@/components/fcws/DashboardShell';
 import { ADMIN_NAV, CAREGIVER_NAV, CLIENT_NAV } from '@/components/fcws/dashboardNav';
 import PWAInstallPrompt from '@/components/fcws/PWAInstallPrompt';
@@ -94,9 +96,12 @@ const AuthenticatedApp = () => {
             <Route path="/admin/caregivers/:id" element={<CaregiverDetail />} />
           </Route>
         </Route>
+        <Route path="/onboarding-assessment" element={<OnboardingAssessment />} />
         <Route element={<RoleRoute allowedRoles={["caregiver", "onboarding", "admin", "org_manager"]} />}>
-          <Route element={<DashboardShell navItems={CAREGIVER_NAV} title="Caregiver" roleLabel="Caregiver" />}>
-            <Route path="/caregiver" element={<CaregiverDashboard />} />
+          <Route element={<CaregiverAssessmentGate />}>
+            <Route element={<DashboardShell navItems={CAREGIVER_NAV} title="Caregiver" roleLabel="Caregiver" />}>
+              <Route path="/caregiver" element={<CaregiverDashboard />} />
+            </Route>
           </Route>
         </Route>
         <Route element={<RoleRoute allowedRoles={["client", "admin", "org_manager"]} />}>

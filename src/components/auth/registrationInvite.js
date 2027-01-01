@@ -29,5 +29,7 @@ export async function completeRegistration(invitation, returnTo) {
     throw new Error("Your access could not be activated. Please try again.");
   }
   const home = { admin: "/admin", org_manager: "/admin", staff: "/admin", caregiver: "/caregiver", onboarding: "/caregiver", client: "/portal" };
+  // New caregivers answer the assessment before their dashboard opens.
+  if (["user", "caregiver", "onboarding"].includes(data.role)) return "/onboarding-assessment";
   return returnTo !== "/" ? returnTo : home[data.role] || "/";
 }

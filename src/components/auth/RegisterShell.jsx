@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 const STEPS = [
   { title: "Create your account", text: "Add your email and choose a password." },
   { title: "Verify your email", text: "Type the 6-digit code we send you." },
+  { title: "Complete your assessment", text: "Answer the caregiver knowledge check." },
   { title: "Start onboarding", text: "Open your caregiver dashboard." },
 ];
 
