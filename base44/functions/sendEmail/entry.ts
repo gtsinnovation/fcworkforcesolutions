@@ -1,6 +1,49 @@
 import { sendOrgNotification, emailShell } from "../../shared/resend.ts";
 import { serverError } from "../../shared/errors.ts";
 
+// Every contact message costs a real paid email, and this endpoint is open to
+// anonymous visitors, so it is throttled the same way the app's other public
+// senders are: a per-address window, a per-sender cooldown, and a site-wide
+// ceiling. The caller cannot influence any of these limits.
+const IP_WINDOW_LIMIT = 5;
+const IP_WINDOW_MS = 60 * 60 * 1000; // 5 messages per address per hour
+const GLOBAL_WINDOW_LIMIT = 60;
+const GLOBAL_WINDOW_MS = 60 * 60 * 1000; // 60 messages site-wide per hour
+const SAME_EMAIL_COOLDOWN_MS = 5 * 60 * 1000; // one message per address per 5 min
+
+const hitsByIp = new Map<string, number[]>();
+const hitsByEmail = new Map<string, number[]>();
+let globalHits: number[] = [];
+
+function clientIp(req) {
+  const header = (name: string) => (req.headers?.get?.(name) || "").trim();
+  const forwarded = header("x-forwarded-for").split(",")[0].trim();
+  return header("cf-connecting-ip") || forwarded || header("x-real-ip") || "";
+}
+
+// Sliding-window counter: returns false when this key is over its limit.
+function take(store: Map<string, number[]>, key: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  for (const [entryKey, times] of store) {
+    const kept = times.filter((t) => now - t < windowMs);
+    if (kept.length) store.set(entryKey, kept);
+    else store.delete(entryKey);
+  }
+  const recent = store.get(key) || [];
+  if (recent.length >= limit) return false;
+  recent.push(now);
+  store.set(key, recent);
+  return true;
+}
+
+function takeGlobal(limit: number, windowMs: number) {
+  const now = Date.now();
+  globalHits = globalHits.filter((t) => now - t < windowMs);
+  if (globalHits.length >= limit) return false;
+  globalHits.push(now);
+  return true;
+}
+
 // Public contact-form endpoint.
 //
 // SECURITY: this function never accepts a recipient, subject or raw HTML from the
@@ -28,6 +71,27 @@ export default async function (req) {
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       return Response.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+
+    // Throttle before any billable send happens.
+    if (!take(hitsByEmail, email, 1, SAME_EMAIL_COOLDOWN_MS)) {
+      return Response.json(
+        { error: "We just received a message from this email address. Please wait a few minutes before sending another." },
+        { status: 429 }
+      );
+    }
+    const ip = clientIp(req);
+    if (ip && !take(hitsByIp, ip, IP_WINDOW_LIMIT, IP_WINDOW_MS)) {
+      return Response.json(
+        { error: "Too many messages sent from this connection. Please try again later." },
+        { status: 429 }
+      );
+    }
+    if (!takeGlobal(GLOBAL_WINDOW_LIMIT, GLOBAL_WINDOW_MS)) {
+      return Response.json(
+        { error: "Our contact form is busy right now. Please try again in a little while or call us directly." },
+        { status: 429 }
+      );
     }
 
     await sendOrgNotification({
