@@ -2,18 +2,26 @@ import { sendOrgNotification, emailShell } from "../../shared/resend.ts";
 import { serverError } from "../../shared/errors.ts";
 
 // Every contact message costs a real paid email, and this endpoint is open to
-// anonymous visitors, so it is throttled the same way the app's other public
-// senders are: a per-address window, a per-sender cooldown, and a site-wide
-// ceiling. The caller cannot influence any of these limits.
+// anonymous visitors, so it is rate limited before anything is sent: at most one
+// contact email every few minutes site-wide, one message per address per 5
+// minutes, and per-address and site-wide hourly ceilings. The caller cannot
+// influence any of these limits.
+const GLOBAL_COOLDOWN_MS = 3 * 60 * 1000; // one contact email every 3 minutes, site-wide
+const SAME_EMAIL_COOLDOWN_MS = 5 * 60 * 1000; // one message per address per 5 min
 const IP_WINDOW_LIMIT = 5;
 const IP_WINDOW_MS = 60 * 60 * 1000; // 5 messages per address per hour
 const GLOBAL_WINDOW_LIMIT = 60;
 const GLOBAL_WINDOW_MS = 60 * 60 * 1000; // 60 messages site-wide per hour
-const SAME_EMAIL_COOLDOWN_MS = 5 * 60 * 1000; // one message per address per 5 min
 
 const hitsByIp = new Map<string, number[]>();
 const hitsByEmail = new Map<string, number[]>();
 let globalHits: number[] = [];
+let lastGlobalSendAt = 0;
+
+function secondsUntilGlobalSend() {
+  const waitMs = lastGlobalSendAt + GLOBAL_COOLDOWN_MS - Date.now();
+  return Math.max(0, Math.ceil(waitMs / 1000));
+}
 
 function clientIp(req) {
   const header = (name: string) => (req.headers?.get?.(name) || "").trim();
@@ -74,6 +82,16 @@ export default async function (req) {
     }
 
     // Throttle before any billable send happens.
+    const globalWait = secondsUntilGlobalSend();
+    if (globalWait > 0) {
+      return Response.json(
+        {
+          error: "A message was just sent. Please wait a few minutes before sending another.",
+          retryAfterSeconds: globalWait,
+        },
+        { status: 429 }
+      );
+    }
     if (!take(hitsByEmail, email, 1, SAME_EMAIL_COOLDOWN_MS)) {
       return Response.json(
         { error: "We just received a message from this email address. Please wait a few minutes before sending another." },
@@ -93,6 +111,8 @@ export default async function (req) {
         { status: 429 }
       );
     }
+
+    lastGlobalSendAt = Date.now();
 
     await sendOrgNotification({
       subject: `New contact message — ${name}`,
