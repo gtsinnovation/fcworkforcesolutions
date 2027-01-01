@@ -10,9 +10,23 @@ import AuthLayout from "@/components/AuthLayout";
 import PasswordInput from "@/components/PasswordInput";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
+import { safeReturnTo } from "@/lib/authReturnTo";
+import { signInWithProvider } from "@/lib/authMfaFlow";
+import MfaFlow from "@/components/MfaFlow";
+import { MfaScreen } from "@/components/MfaParts";
+import InvitationCompletion from "@/components/auth/InvitationCompletion";
+import { captureRegistrationInvite, registrationResumePath } from "@/components/auth/registrationInvite";
 
 export default function Register() {
-  const [email, setEmail] = useState("");
+  const { isAuthenticated } = useAuth();
+  const [invitation] = useState(captureRegistrationInvite);
+  const returnTo = safeReturnTo();
+  const resumePath = registrationResumePath(invitation, returnTo);
+  const completing = new URLSearchParams(window.location.search).get("complete_registration") === "1";
+  const [verified, setVerified] = useState(false);
+  const [mfaChallenge, setMfaChallenge] = useState(null);
+  const [email, setEmail] = useState(invitation?.email || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,7 +43,10 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
+      const normalizedEmail = email.trim().toLowerCase();
+      if (invitation?.email && normalizedEmail !== invitation.email) throw new Error("Please register with the email address that received this invitation.");
+      await base44.auth.register({ email: normalizedEmail, password });
+      setEmail(normalizedEmail);
       setShowOtp(true);
     } catch (err) {
       setError(err.message || "Registration failed");
@@ -43,22 +60,15 @@ export default function Register() {
     setLoading(true);
     try {
       const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.access_token) {
-        base44.auth.setToken(result.access_token);
+      if (result?.mfa_required) {
+        setMfaChallenge(result);
+        return;
       }
-      // An invited caregiver should finish onboarding the moment their email is
-      // verified, without depending on a later page load to grant the role.
-      let destination = "/";
-      try {
-        const invite = await base44.functions.invoke("assignInvitedRole");
-        const role = invite?.data?.role;
-        if (["caregiver", "onboarding"].includes(role)) destination = "/caregiver";
-        else if (["admin", "org_manager", "staff"].includes(role)) destination = "/admin";
-        else if (role === "client") destination = "/portal";
-      } catch (e) {
-        // The invite stays on file and is applied on the next page load.
-      }
-      window.location.href = destination;
+      if (!result?.access_token) throw new Error("Email verification did not complete. Please try again.");
+      base44.auth.setToken(result.access_token);
+      // Activation has its own retry state, so a failed invitation lookup never
+      // discards the verified session or asks for an already-used OTP again.
+      setVerified(true);
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {
@@ -79,9 +89,22 @@ export default function Register() {
     }
   };
 
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/");
+  const handleGoogle = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await signInWithProvider("google", new URL(invitation ? resumePath : returnTo, window.location.origin).href);
+    } catch (err) {
+      setError(err.message || "Could not sign in with Google");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={resumePath} /></MfaScreen>;
+  if (verified || (isAuthenticated && (invitation || completing))) {
+    return <InvitationCompletion invitation={invitation} returnTo={returnTo} resumePath={resumePath} />;
+  }
 
   if (showOtp) {
     return (
@@ -141,11 +164,11 @@ export default function Register() {
     <AuthLayout
       icon={UserPlus}
       title="Create your account"
-      subtitle="Sign up to get started"
+      subtitle={invitation ? "Create your account to accept your invitation" : "Sign up to get started"}
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="text-primary font-medium hover:underline">
+          <Link to={invitation ? `/login?returnTo=${encodeURIComponent(resumePath)}` : returnTo !== "/" ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"} className="text-primary font-medium hover:underline">
             Log in
           </Link>
         </>
@@ -155,6 +178,7 @@ export default function Register() {
         variant="outline"
         className="w-full h-12 text-sm font-medium mb-6"
         onClick={handleGoogle}
+        disabled={loading}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
         Continue with Google
@@ -187,6 +211,7 @@ export default function Register() {
               autoFocus
               placeholder="you@example.com"
               value={email}
+              readOnly={Boolean(invitation?.email)}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"
               required

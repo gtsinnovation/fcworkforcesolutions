@@ -48,10 +48,11 @@ export default function CaregiverDetail() {
       const { data } = await base44.functions.invoke("inviteAppUser", { email: employee.email, role: "caregiver" });
       if (data?.error) throw new Error(data.error);
       toast({
-        title: data?.emailSent ? "Invitation sent" : "Invitation recorded",
+        title: data?.emailSent ? "Invitation sent" : "Invitation saved, email not sent",
+        variant: data?.emailSent ? "default" : "destructive",
         description: data?.emailSent
           ? `An onboarding invite was sent to ${employee.email}. Their Caregiver role will be applied automatically when they register and verify their email.`
-          : `The invite is saved, but the email could not be sent. Ask them to register at ${data?.registerUrl || "/register"} with this address.`,
+          : "The invite is saved, but the email could not be sent. Please send the invitation again so they receive their complete registration link.",
       });
     } catch (err) {
       toast({ title: "Failed to invite", description: err.message || "Could not send invitation", variant: "destructive" });

@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendInviteEmail } from "../../shared/resend.ts";
 import { recordAudit } from "../../shared/audit.ts";
 import { serverError } from "../../shared/errors.ts";
+import { createRegistrationInvitation } from "../../shared/invitations.ts";
 
 const INVITER_ROLES = ["admin", "org_manager", "staff"];
 
@@ -69,24 +70,21 @@ export default async function (req) {
 
     // This app keeps its own invitation list. No platform-level user invitation
     // is created, so the invitee only sees the email this app sends.
-    const existing = await base44.asServiceRole.entities.PendingInvite.filter({ email });
-    if (existing && existing.length > 0) {
-      await base44.asServiceRole.entities.PendingInvite.update(existing[0].id, { intendedRole });
+    const { inviteToken, expiresAt, registerUrl } = createRegistrationInvitation(email);
+    const { items: existing } = await base44.asServiceRole.entities.PendingInvite.filter({ email }, { sort: "-created_date", limit: 1 });
+    const invitation = { email, intendedRole, inviteToken, expiresAt };
+    if (existing.length > 0) {
+      await base44.asServiceRole.entities.PendingInvite.update(existing[0].id, invitation);
     } else {
-      await base44.asServiceRole.entities.PendingInvite.create({ email, intendedRole });
+      await base44.asServiceRole.entities.PendingInvite.create(invitation);
     }
-
-    // The invite link must open the live site. Deriving it from the request
-    // header produced preview-only hosts the recipient can never open, so the
-    // invitation always points at the canonical domain.
-    const registerUrl = "https://familycareworkforce.com/register";
 
     let emailSent = false;
     let emailError = null;
     try {
-      await sendInviteEmail({ admin: base44.asServiceRole, to: email, roleLabel: LABELS[role] });
+      await sendInviteEmail({ admin: base44.asServiceRole, to: email, roleLabel: LABELS[role], registerUrl });
       emailSent = true;
-      console.info("[inviteAppUser] AccountInvitation accepted; registration target:", registerUrl);
+      console.info("[inviteAppUser] AccountInvitation accepted with a token-bearing /register link");
     } catch (error) {
       console.error("[inviteAppUser] registration invitation failed", error?.message || String(error));
       // Do not substitute users.inviteUser: that sends a different invitation

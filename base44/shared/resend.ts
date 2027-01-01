@@ -42,14 +42,18 @@ export function emailShell(title, rows, message) {
   `;
 }
 
-// This is a transactional registration email, not a platform invitation.
-// Its dedicated template contains only direct links to /register.
-export async function sendInviteEmail({ admin, to, roleLabel }) {
+// Pass the exact server-generated, token-bearing registration URL to every
+// link in the template; never substitute the platform's home-page action URL.
+export async function sendInviteEmail({ admin, to, roleLabel, registerUrl }) {
+  const target = new URL(registerUrl);
+  if (target.origin !== "https://familycareworkforce.com" || target.pathname !== "/register" || !target.searchParams.get("invite_token")) {
+    throw new Error("Invalid registration invitation destination.");
+  }
   const result = await admin.integrations.Core.SendEmail({
     to,
     template_name: "AccountInvitation",
     category: "transactional",
-    variables: { role_label: roleLabel },
+    variables: { role_label: roleLabel, registration_url: target.href },
   });
 
   if (!result || result.success === false) {

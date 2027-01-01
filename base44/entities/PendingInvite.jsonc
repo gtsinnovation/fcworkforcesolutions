@@ -18,6 +18,14 @@
         "user"
       ]
     },
+    "inviteToken": {
+      "type": "string",
+      "description": "Server-issued invitation reference, bound to the invited email"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
     "description": {
       "type": "string",
       "maxLength": 1000
