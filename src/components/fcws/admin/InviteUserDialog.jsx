@@ -25,12 +25,15 @@ export default function InviteUserDialog({ onInvited }) {
       // The app sends its own invitation and keeps its own invite list; no platform invite is created.
       const { data } = await base44.functions.invoke("inviteAppUser", { email: email.trim().toLowerCase(), role });
       if (data?.error) throw new Error(data.error);
+      if (!data?.emailSent) {
+        toast({ title: "Invitation saved, email not sent", description: data?.emailError || "Please try sending the invitation again.", variant: "destructive" });
+        onInvited?.();
+        return;
+      }
       const roleLabel = ROLES.find(r => r.value === role)?.label || role;
       toast({
-        title: data?.emailSent ? "Invitation sent" : "Invitation recorded",
-        description: data?.emailSent
-          ? `${email} was invited as ${roleLabel}. Their role is applied automatically when they register and verify their email.`
-          : `The invite is saved, but the email could not be sent. Ask them to register at ${data?.registerUrl || "/register"} with this address.`,
+        title: "Registration invitation sent",
+        description: `${email} was invited as ${roleLabel}. Open the newest email titled “Your Family Care Workforce registration invitation” and select “Create your account”.`,
       });
       setOpen(false);
       setEmail("");

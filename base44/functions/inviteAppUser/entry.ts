@@ -84,20 +84,14 @@ export default async function (req) {
     let emailSent = false;
     let emailError = null;
     try {
-      await sendInviteEmail({ admin: base44.asServiceRole, to: email, roleLabel: LABELS[role], registerUrl });
+      await sendInviteEmail({ admin: base44.asServiceRole, to: email, roleLabel: LABELS[role] });
       emailSent = true;
+      console.info("[inviteAppUser] AccountInvitation accepted; registration target:", registerUrl);
     } catch (error) {
-      console.error("[inviteAppUser] invite email failed", error?.message || String(error));
-      // An address with no account yet can be refused by the app's own mail send.
-      // The platform's invitation always reaches it, so the invitee still gets a
-      // working link and the role is applied from the invite list on verification.
-      try {
-        await base44.users.inviteUser(email, "user");
-        emailSent = true;
-      } catch (inviteError) {
-        console.error("[inviteAppUser] platform invite failed", inviteError?.message || String(inviteError));
-        emailError = "Email delivery failed";
-      }
+      console.error("[inviteAppUser] registration invitation failed", error?.message || String(error));
+      // Do not substitute users.inviteUser: that sends a different invitation
+      // whose action URL can be the home page rather than registration.
+      emailError = "The registration email could not be sent. The invitation is saved; please try sending it again.";
     }
 
     await recordAudit(base44, user, {
