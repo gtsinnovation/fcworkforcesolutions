@@ -1,4 +1,5 @@
 import { sendOrgNotification, emailShell } from "../../shared/resend.ts";
+import { serverError } from "../../shared/errors.ts";
 
 // Public contact-form endpoint.
 //
@@ -38,6 +39,6 @@ export default async function (req) {
 
     return Response.json({ success: true });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error, "We couldn't send your message. Please try again.");
   }
 }

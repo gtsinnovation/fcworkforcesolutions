@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { serverError } from "../../shared/errors.ts";
 
 // Ceilings the caller cannot influence: one visitor address cannot write more
 // than IP_WINDOW_LIMIT views per window, and the whole site cannot write more
@@ -129,6 +130,6 @@ export default async function(req) {
 
     return Response.json({ status: "ok" });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error);
   }
 }

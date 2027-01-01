@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { recordAudit } from "../../shared/audit.ts";
+import { serverError } from "../../shared/errors.ts";
 
 const AUTHORS = ["admin", "org_manager", "staff"];
 const APPROVERS = ["admin", "org_manager"];
@@ -202,7 +203,6 @@ export default async function (req) {
     });
     return Response.json({ status: "ok", post });
   } catch (error) {
-    const detail = error?.response?.data ? JSON.stringify(error.response.data).slice(0, 300) : "";
-    return Response.json({ error: `${error.message}${detail ? ` — ${detail}` : ""}` }, { status: 500 });
+    return serverError(error, "We couldn't save the article. Please try again.");
   }
 }

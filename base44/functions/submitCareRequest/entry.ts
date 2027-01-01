@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendOrgNotification, emailShell } from "../../shared/resend.ts";
+import { serverError } from "../../shared/errors.ts";
 
 // Only accepts a care request after the visitor proved they own the email
 // address: a verified, unexpired RequestVerification record must exist for it.
@@ -79,6 +80,6 @@ export default async function (req) {
 
     return Response.json({ success: true, id: lead.id });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error, "We couldn't submit your request. Please try again.");
   }
 }

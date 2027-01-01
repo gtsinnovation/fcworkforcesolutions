@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { recordAudit } from "../../shared/audit.ts";
+import { serverError } from "../../shared/errors.ts";
 
 // Records a staff action taken from the dashboard (role changes, hiring
 // decisions and the like) so the Audit Log shows who did what.
@@ -75,6 +76,6 @@ export default async function (req) {
     const stored = await recordAudit(base44, user, { action, description });
     return Response.json({ status: stored ? "ok" : "not_recorded" });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error);
   }
 }

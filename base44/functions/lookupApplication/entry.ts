@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { serverError } from "../../shared/errors.ts";
 
 // Deliberately public lookup: the reference code saved at submission time IS the
 // credential, so no sign-in check is needed. The code is rejected when blank and
@@ -41,6 +42,6 @@ export default async function(req) {
       }]
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error);
   }
 }

@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendInviteEmail } from "../../shared/resend.ts";
 import { recordAudit } from "../../shared/audit.ts";
+import { serverError } from "../../shared/errors.ts";
 
 const INVITER_ROLES = ["admin", "org_manager", "staff"];
 
@@ -86,7 +87,8 @@ export default async function (req) {
       await sendInviteEmail({ admin: base44.asServiceRole, to: email, roleLabel: LABELS[role], registerUrl });
       emailSent = true;
     } catch (error) {
-      emailError = error.message;
+      console.error("[inviteAppUser] invite email failed", error?.message || String(error));
+      emailError = "Email delivery failed";
     }
 
     await recordAudit(base44, user, {
@@ -104,6 +106,6 @@ export default async function (req) {
       registerUrl,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error);
   }
 }

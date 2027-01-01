@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { escapeHtml } from "../../shared/resend.ts";
+import { serverError } from "../../shared/errors.ts";
 
 const CODE_TTL_MINUTES = 10;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -108,6 +109,6 @@ export default async function (req) {
 
     return Response.json({ success: true, email, expiresInMinutes: CODE_TTL_MINUTES });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error, "We couldn't send a code right now. Please try again.");
   }
 }

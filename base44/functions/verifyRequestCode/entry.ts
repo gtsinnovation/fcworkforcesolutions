@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { serverError } from "../../shared/errors.ts";
 
 const MAX_ATTEMPTS = 5;
 
@@ -41,6 +42,6 @@ export default async function (req) {
     await admin.entities.RequestVerification.update(record.id, { verified: true });
     return Response.json({ verified: true, email });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return serverError(error);
   }
 }
