@@ -5,7 +5,11 @@ import Footer from "@/components/fcws/Footer";
 import PostCard from "@/components/fcws/blog/PostCard";
 import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
-import { BLOG_CATEGORIES } from "@/lib/blog";
+import { BLOG_CATEGORIES, absoluteUrl } from "@/lib/blog";
+import { applyPostMeta } from "@/lib/postMeta";
+
+const BLOG_DESCRIPTION =
+  "Practical caregiving guidance, family support stories and hiring advice from the Family Care Workforce Solutions care team in Liberia.";
 
 export default function CaregivingInsight() {
   const [posts, setPosts] = useState([]);
@@ -18,6 +22,17 @@ export default function CaregivingInsight() {
       .then((page) => setPosts(page.items || []))
       .catch(() => setPosts([]))
       .finally(() => setLoading(false));
+  }, []);
+
+  // The blog index is a public page of its own, so it carries its own title,
+  // description and canonical address for search results and shared links.
+  useEffect(() => {
+    return applyPostMeta({
+      title: "Caregiving Insight | Family Care Workforce Solutions",
+      description: BLOG_DESCRIPTION,
+      url: absoluteUrl("/caregiving-insight"),
+      type: "website",
+    });
   }, []);
 
   const visible = useMemo(() => {

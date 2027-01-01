@@ -9,7 +9,7 @@ import ShareBar from "@/components/fcws/blog/ShareBar";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { CATEGORY_STYLES, readingTime, formatPostDate, postUrl, absolutePostUrl, isFreshPost } from "@/lib/blog";
-import { applyPostMeta } from "@/lib/postMeta";
+import { applyPostMeta, applyPostStructuredData } from "@/lib/postMeta";
 
 export default function InsightPost() {
   const { slug } = useParams();
@@ -43,13 +43,19 @@ export default function InsightPost() {
   // Social previews: title, description, image and canonical link for this article
   useEffect(() => {
     if (!post) return;
-    return applyPostMeta({
+    const url = absolutePostUrl(post.slug);
+    const cleanupMeta = applyPostMeta({
       title: `${post.title} | Caregiving Insight`,
       description: post.metaDescription || post.excerpt || String(post.content || "").slice(0, 160),
       keywords: post.keywords || "",
       image: post.coverImage || "",
-      url: absolutePostUrl(post.slug),
+      url,
     });
+    const cleanupData = applyPostStructuredData(post, url);
+    return () => {
+      cleanupMeta();
+      cleanupData();
+    };
   }, [post]);
 
   return (

@@ -47,10 +47,15 @@ const isPlatformHost = (hostname) =>
   hostname.endsWith(".base44.app") ||
   hostname.endsWith(".base44.com");
 
-export function absolutePostUrl(slug) {
+// Any public page of the site, always on the real domain.
+export function absoluteUrl(path) {
   const { hostname, origin } = window.location;
   const base = isPlatformHost(hostname) ? PUBLIC_SITE_URL : origin;
-  return `${base}${postUrl(slug)}`;
+  return `${base}${path}`;
+}
+
+export function absolutePostUrl(slug) {
+  return absoluteUrl(postUrl(slug));
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -18,6 +18,39 @@ const setMeta = (attr, key, content, cleanups) => {
   });
 };
 
+// Tells search engines and AI assistants that this page is a real blog article,
+// so it can be indexed and quoted like any other published post.
+const PUBLISHER = {
+  "@type": "Organization",
+  name: "Family Care Workforce Solutions",
+  logo: {
+    "@type": "ImageObject",
+    url: "https://media.base44.com/images/public/6a50456441d8a4a42f7c8722/6641ab268_logov2.png",
+  },
+};
+
+export function applyPostStructuredData(post, url) {
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.dataset.dynamic = "1";
+  script.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.metaDescription || post.excerpt || "",
+    image: post.coverImage || undefined,
+    keywords: post.keywords || undefined,
+    datePublished: post.publishedDate || post.created_date,
+    dateModified: post.updated_date || post.publishedDate || post.created_date,
+    author: { "@type": "Organization", name: post.authorName || PUBLISHER.name },
+    publisher: PUBLISHER,
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    url,
+  });
+  document.head.appendChild(script);
+  return () => script.remove();
+}
+
 export function applyPostMeta({ title, description, keywords, image, url, type = "article" }) {
   const cleanups = [];
 
