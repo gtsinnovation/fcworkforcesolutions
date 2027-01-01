@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Send } from "lucide-react";
-import { JOB_POSITIONS, generateLookupCode } from "@/lib/applications";
+import { JOB_POSITIONS } from "@/lib/applications";
 
 const SELECT_CLASS =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
@@ -44,10 +44,11 @@ export default function ApplicationForm({ user, initialPosition, onSubmitted }) 
 
     setSubmitting(true);
     try {
-      const lookupCode = generateLookupCode();
       const email = form.email.trim().toLowerCase();
 
-      await base44.entities.JobApplication.create({
+      // The application is created by the server, which sets its status and
+      // reference code, so a submission cannot be forged from the browser.
+      const res = await base44.functions.invoke("submitApplication", {
         fullName: form.fullName.trim(),
         email,
         phone: form.phone.trim(),
@@ -55,18 +56,17 @@ export default function ApplicationForm({ user, initialPosition, onSubmitted }) 
         position: form.position,
         yearsExperience: Number(form.yearsExperience),
         experience: form.experience.trim(),
-        lookupCode,
-        applicantUserId: user?.id || "",
       });
+      if (res.data?.error) throw new Error(res.data.error);
 
       onSubmitted({
         fullName: form.fullName.trim(),
         email,
         position: form.position,
-        lookupCode,
+        lookupCode: res.data.lookupCode,
       });
     } catch (err) {
-      setError("We couldn't submit your application. Please try again.");
+      setError(err?.response?.data?.error || "We couldn't submit your application. Please try again.");
     } finally {
       setSubmitting(false);
     }

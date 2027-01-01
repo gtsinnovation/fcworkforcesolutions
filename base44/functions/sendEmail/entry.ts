@@ -1,5 +1,6 @@
 import { sendOrgNotification, emailShell } from "../../shared/resend.ts";
 import { serverError } from "../../shared/errors.ts";
+import { clientIp, takeWindow } from "../../shared/rateLimit.ts";
 
 // Every contact message costs a real paid email, and this endpoint is open to
 // anonymous visitors, so it is rate limited before anything is sent: at most one
@@ -21,27 +22,6 @@ let lastGlobalSendAt = 0;
 function secondsUntilGlobalSend() {
   const waitMs = lastGlobalSendAt + GLOBAL_COOLDOWN_MS - Date.now();
   return Math.max(0, Math.ceil(waitMs / 1000));
-}
-
-function clientIp(req) {
-  const header = (name: string) => (req.headers?.get?.(name) || "").trim();
-  const forwarded = header("x-forwarded-for").split(",")[0].trim();
-  return header("cf-connecting-ip") || forwarded || header("x-real-ip") || "";
-}
-
-// Sliding-window counter: returns false when this key is over its limit.
-function take(store: Map<string, number[]>, key: string, limit: number, windowMs: number) {
-  const now = Date.now();
-  for (const [entryKey, times] of store) {
-    const kept = times.filter((t) => now - t < windowMs);
-    if (kept.length) store.set(entryKey, kept);
-    else store.delete(entryKey);
-  }
-  const recent = store.get(key) || [];
-  if (recent.length >= limit) return false;
-  recent.push(now);
-  store.set(key, recent);
-  return true;
 }
 
 function takeGlobal(limit: number, windowMs: number) {
@@ -92,14 +72,14 @@ export default async function (req) {
         { status: 429 }
       );
     }
-    if (!take(hitsByEmail, email, 1, SAME_EMAIL_COOLDOWN_MS)) {
+    if (!takeWindow(hitsByEmail, email, 1, SAME_EMAIL_COOLDOWN_MS)) {
       return Response.json(
         { error: "We just received a message from this email address. Please wait a few minutes before sending another." },
         { status: 429 }
       );
     }
     const ip = clientIp(req);
-    if (ip && !take(hitsByIp, ip, IP_WINDOW_LIMIT, IP_WINDOW_MS)) {
+    if (ip && !takeWindow(hitsByIp, ip, IP_WINDOW_LIMIT, IP_WINDOW_MS)) {
       return Response.json(
         { error: "Too many messages sent from this connection. Please try again later." },
         { status: 429 }

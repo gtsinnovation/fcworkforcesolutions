@@ -175,15 +175,14 @@ export default async function (req) {
     });
     if (duplicate) return Response.json({ error: duplicateMessage }, { status: 409 });
 
+    // One lookup instead of a retry loop: if the readable slug is taken, a short
+    // random suffix keeps it unique without repeated database calls.
     const base = slugify(title) || "post";
     let slug = base;
-    let attempt = 1;
-    while (attempt < 40) {
-      const taken = await store.filter({ slug });
-      const count = Array.isArray(taken) ? taken.length : (taken?.items || []).length;
-      if (!count) break;
-      attempt += 1;
-      slug = `${base}-${attempt}`;
+    const taken = await store.filter({ slug });
+    const count = Array.isArray(taken) ? taken.length : (taken?.items || []).length;
+    if (count) {
+      slug = `${base}-${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;
     }
 
     const status = isApprover ? safeStatus : safeStatus === "draft" ? "draft" : "pending";
