@@ -73,6 +73,7 @@ export default function Landing() {
                 <Link to="/services" className="hover:text-accent transition-colors">Services</Link>
                 <Link to="/about" className="hover:text-accent transition-colors">About</Link>
                 <Link to="/careers" className="hover:text-accent transition-colors">Careers</Link>
+                <Link to="/caregiving-insight" className="hover:text-accent transition-colors">Insight</Link>
               </div>
               <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-primary">
                 <Menu className="w-5 h-5" />
@@ -83,6 +84,7 @@ export default function Landing() {
                 <Link to="/services" onClick={() => setMenuOpen(false)}>Services</Link>
                 <Link to="/about" onClick={() => setMenuOpen(false)}>About</Link>
                 <Link to="/careers" onClick={() => setMenuOpen(false)}>Careers</Link>
+                <Link to="/caregiving-insight" onClick={() => setMenuOpen(false)}>Insight</Link>
               </div>
             )}
 
