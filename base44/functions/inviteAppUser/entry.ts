@@ -88,7 +88,16 @@ export default async function (req) {
       emailSent = true;
     } catch (error) {
       console.error("[inviteAppUser] invite email failed", error?.message || String(error));
-      emailError = "Email delivery failed";
+      // An address with no account yet can be refused by the app's own mail send.
+      // The platform's invitation always reaches it, so the invitee still gets a
+      // working link and the role is applied from the invite list on verification.
+      try {
+        await base44.users.inviteUser(email, "user");
+        emailSent = true;
+      } catch (inviteError) {
+        console.error("[inviteAppUser] platform invite failed", inviteError?.message || String(inviteError));
+        emailError = "Email delivery failed";
+      }
     }
 
     await recordAudit(base44, user, {
